@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Middleware\AuditRequestMiddleware;
 use Application\Auth\Exception\InvalidCredentialsException;
 use Application\Gif\Exception\FavoriteOwnershipException;
 use Domain\Gif\Exception\FavoriteAlreadyExistsException;
 use Domain\Gif\Exception\GifNotFoundException;
 use Domain\Gif\Exception\GifProviderUnavailableException;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +24,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // La API no tiene pantalla de login: un invitado recibe 401 en JSON
         // (por defecto Laravel intentaría redirigir a la ruta "login").
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Auditoría: cada request a /api/* queda registrado en interaction_logs.
+        $middleware->api(append: [
+            AuditRequestMiddleware::class,
+        ]);
+
+        // Laravel ordena los middlewares por prioridad y ejecuta "auth:api" primero.
+        // Si la auditoría quedara detrás, un request sin token (401) se cortaría
+        // antes de registrarse. Con esto la auditoría envuelve a la autenticación.
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: AuditRequestMiddleware::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Toda respuesta de /api/* (incluidos los errores) se devuelve en JSON.

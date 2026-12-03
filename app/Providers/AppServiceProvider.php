@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Application\Auth\Port\PasswordHasherInterface;
 use Application\Auth\Port\TokenIssuerInterface;
+use Domain\Audit\Repository\InteractionLogRepositoryInterface;
 use Domain\Gif\Repository\FavoriteGifRepositoryInterface;
 use Domain\Gif\Repository\GifRepositoryInterface;
 use Domain\User\Repository\UserRepositoryInterface;
@@ -15,6 +16,7 @@ use Infrastructure\Auth\PassportTokenIssuer;
 use Infrastructure\Http\Giphy\GiphyHttpGifRepository;
 use Infrastructure\Http\Giphy\GiphyResponseMapper;
 use Infrastructure\Persistence\Eloquent\Repository\EloquentFavoriteGifRepository;
+use Infrastructure\Persistence\Eloquent\Repository\EloquentInteractionLogRepository;
 use Infrastructure\Persistence\Eloquent\Repository\EloquentUserRepository;
 
 /**
@@ -45,6 +47,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Favoritos
         $this->app->bind(FavoriteGifRepositoryInterface::class, EloquentFavoriteGifRepository::class);
+
+        // Auditoría
+        $this->app->bind(InteractionLogRepositoryInterface::class, EloquentInteractionLogRepository::class);
     }
 
     public function boot(): void
