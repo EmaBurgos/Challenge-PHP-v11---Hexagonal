@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GetGifByIdRequest;
 use App\Http\Requests\SearchGifsRequest;
 use Application\Gif\DTO\SearchGifsQuery;
+use Application\Gif\UseCase\GetGifByIdUseCase;
 use Application\Gif\UseCase\SearchGifsUseCase;
 use Domain\Gif\Entity\Gif;
 use Illuminate\Http\JsonResponse;
@@ -36,6 +38,16 @@ class GifController extends Controller
                 'offset' => $result->pagination->offset,
             ],
         ], Response::HTTP_OK);
+    }
+
+    /**
+     * GET /api/gifs/{id}
+     */
+    public function show(GetGifByIdRequest $request, GetGifByIdUseCase $getGifById): JsonResponse
+    {
+        $gif = $getGifById->execute((string) $request->validated('id'));
+
+        return response()->json(['data' => $gif->toArray()], Response::HTTP_OK);
     }
 
     private function optionalInt(mixed $value): ?int

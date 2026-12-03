@@ -18,4 +18,5 @@ Route::prefix('auth')->group(function (): void {
 // Protegido: requiere token OAuth2 (Bearer) emitido por Passport
 Route::middleware('auth:api')->group(function (): void {
     Route::get('gifs', [GifController::class, 'search'])->name('gifs.search');
+    Route::get('gifs/{id}', [GifController::class, 'show'])->name('gifs.show');
 });

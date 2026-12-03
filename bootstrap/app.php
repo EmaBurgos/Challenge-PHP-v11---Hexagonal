@@ -1,6 +1,7 @@
 <?php
 
 use Application\Auth\Exception\InvalidCredentialsException;
+use Domain\Gif\Exception\GifNotFoundException;
 use Domain\Gif\Exception\GifProviderUnavailableException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,10 +27,21 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson()
         );
 
+        // Errores esperables causados por el cliente: no se registran en el log.
+        $exceptions->dontReport([
+            InvalidCredentialsException::class,
+            GifNotFoundException::class,
+        ]);
+
         // Excepciones de la aplicación/dominio -> códigos HTTP
         $exceptions->render(fn (InvalidCredentialsException $e) => response()->json(
             ['message' => $e->getMessage()],
             Response::HTTP_UNAUTHORIZED,
+        ));
+
+        $exceptions->render(fn (GifNotFoundException $e) => response()->json(
+            ['message' => $e->getMessage()],
+            Response::HTTP_NOT_FOUND,
         ));
 
         // GIPHY caído o con error: 502 Bad Gateway. El detalle técnico queda

@@ -40,6 +40,33 @@ trait FakesGiphy
     }
 
     /**
+     * Respuesta de GET /v1/gifs/{id} cuando el GIF existe.
+     *
+     * @param  array<string, mixed>  $gif
+     * @return array<string, mixed>
+     */
+    protected function giphyGifResponse(array $gif): array
+    {
+        return [
+            'data' => $gif,
+            'meta' => ['status' => 200, 'msg' => 'OK', 'response_id' => 'test-response'],
+        ];
+    }
+
+    /**
+     * Respuesta real de GIPHY cuando el GIF no existe (HTTP 404).
+     *
+     * @return array<string, mixed>
+     */
+    protected function giphyNotFoundResponse(): array
+    {
+        return [
+            'data' => [],
+            'meta' => ['status' => 404, 'msg' => 'Not Found', 'response_id' => 'test-response'],
+        ];
+    }
+
+    /**
      * Respuesta de GET /v1/gifs/search.
      *
      * @param  list<array<string, mixed>>  $gifs

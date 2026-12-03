@@ -58,6 +58,11 @@ final class SearchGifsUseCaseTest extends TestCase
             {
                 throw GifProviderUnavailableException::unexpectedStatus(500);
             }
+
+            public function findById(GifId $id): ?Gif
+            {
+                throw GifProviderUnavailableException::unexpectedStatus(500);
+            }
         };
 
         $this->expectException(GifProviderUnavailableException::class);
@@ -80,6 +85,11 @@ final class SearchGifsUseCaseTest extends TestCase
                     totalCount: 1,
                     pagination: $pagination,
                 );
+            }
+
+            public function findById(GifId $id): ?Gif
+            {
+                return null; // no se usa en estos tests
             }
         };
     }
