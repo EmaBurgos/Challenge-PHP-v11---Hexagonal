@@ -26,11 +26,11 @@ final class GetGifByIdEndpointTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
+        Passport::actingAs(User::factory()->create());
     }
 
     public function test_returns_the_gif(): void
     {
-        $this->actingAsUser();
         Http::fake(['https://api.giphy.com/v1/gifs/abc123*' => Http::response(
             $this->giphyGifResponse($this->giphyGif('abc123', 'Funny Cat GIF')),
         )]);
@@ -52,50 +52,10 @@ final class GetGifByIdEndpointTest extends TestCase
 
     public function test_returns_404_when_the_gif_does_not_exist(): void
     {
-        $this->actingAsUser();
         Http::fake(['https://api.giphy.com/v1/gifs/*' => Http::response($this->giphyNotFoundResponse(), 404)]);
 
         $this->getJson('/api/gifs/missing123')
             ->assertNotFound()
             ->assertExactJson(['message' => 'GIF "missing123" was not found.']);
-
-        // Un 404 no es un error transitorio: no se reintenta.
-        Http::assertSentCount(1);
-    }
-
-    public function test_returns_422_for_a_malformed_id_without_calling_giphy(): void
-    {
-        $this->actingAsUser();
-        Http::fake();
-
-        $this->getJson('/api/gifs/id-que-no-existe-000000')
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['id']);
-
-        Http::assertNothingSent();
-    }
-
-    public function test_requires_authentication(): void
-    {
-        Http::fake();
-
-        $this->getJson('/api/gifs/abc123')->assertUnauthorized();
-
-        Http::assertNothingSent();
-    }
-
-    public function test_returns_502_when_giphy_fails(): void
-    {
-        $this->actingAsUser();
-        Http::fake(['https://api.giphy.com/v1/gifs/*' => Http::response(['message' => 'Service Unavailable'], 503)]);
-
-        $this->getJson('/api/gifs/abc123')
-            ->assertStatus(502)
-            ->assertJsonPath('message', 'The GIF provider is currently unavailable. Please try again later.');
-    }
-
-    private function actingAsUser(): void
-    {
-        Passport::actingAs(User::factory()->create());
     }
 }

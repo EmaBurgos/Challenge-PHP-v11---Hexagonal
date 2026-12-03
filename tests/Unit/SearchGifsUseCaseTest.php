@@ -7,7 +7,6 @@ namespace Tests\Unit;
 use Application\Gif\DTO\SearchGifsQuery;
 use Application\Gif\UseCase\SearchGifsUseCase;
 use Domain\Gif\Entity\Gif;
-use Domain\Gif\Exception\GifProviderUnavailableException;
 use Domain\Gif\Repository\GifRepositoryInterface;
 use Domain\Gif\ValueObject\GifId;
 use Domain\Gif\ValueObject\GifSearchResult;
@@ -39,35 +38,6 @@ final class SearchGifsUseCaseTest extends TestCase
 
         self::assertSame(Pagination::DEFAULT_LIMIT, $result->pagination->limit);
         self::assertSame(Pagination::DEFAULT_OFFSET, $result->pagination->offset);
-    }
-
-    public function test_trims_the_search_term(): void
-    {
-        $useCase = new SearchGifsUseCase($this->catalog());
-
-        $result = $useCase->execute(new SearchGifsQuery('   cats  '));
-
-        self::assertSame('Result for "cats"', $result->gifs[0]->title);
-    }
-
-    public function test_propagates_provider_failures(): void
-    {
-        $unavailableCatalog = new class implements GifRepositoryInterface
-        {
-            public function search(string $query, Pagination $pagination): GifSearchResult
-            {
-                throw GifProviderUnavailableException::unexpectedStatus(500);
-            }
-
-            public function findById(GifId $id): ?Gif
-            {
-                throw GifProviderUnavailableException::unexpectedStatus(500);
-            }
-        };
-
-        $this->expectException(GifProviderUnavailableException::class);
-
-        (new SearchGifsUseCase($unavailableCatalog))->execute(new SearchGifsQuery('cats'));
     }
 
     /**

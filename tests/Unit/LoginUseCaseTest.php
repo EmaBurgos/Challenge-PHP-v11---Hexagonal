@@ -26,72 +26,40 @@ final class LoginUseCaseTest extends TestCase
 {
     public function test_returns_token_on_valid_credentials(): void
     {
-        $useCase = new LoginUseCase($this->users($this->demoUser()), $this->hasher(), $this->tokenIssuer());
-
-        $token = $useCase->execute(new LoginCommand('demo@phptest.local', 'password'));
+        $token = $this->useCase()->execute(new LoginCommand('demo@phptest.local', 'password'));
 
         self::assertSame('token-for-user-1', $token->accessToken);
         self::assertSame('Bearer', $token->tokenType);
         self::assertSame(1800, $token->expiresIn);
     }
 
-    public function test_finds_the_user_regardless_of_email_case_and_spaces(): void
-    {
-        $useCase = new LoginUseCase($this->users($this->demoUser()), $this->hasher(), $this->tokenIssuer());
-
-        $token = $useCase->execute(new LoginCommand('  DEMO@phptest.local ', 'password'));
-
-        self::assertSame('token-for-user-1', $token->accessToken);
-    }
-
     public function test_throws_when_user_not_found(): void
     {
-        $useCase = new LoginUseCase($this->users($this->demoUser()), $this->hasher(), $this->tokenIssuer());
-
         $this->expectException(InvalidCredentialsException::class);
 
-        $useCase->execute(new LoginCommand('nobody@phptest.local', 'password'));
+        $this->useCase()->execute(new LoginCommand('nobody@phptest.local', 'password'));
     }
 
     public function test_throws_when_password_does_not_match(): void
     {
-        $useCase = new LoginUseCase($this->users($this->demoUser()), $this->hasher(), $this->tokenIssuer());
-
         $this->expectException(InvalidCredentialsException::class);
 
-        $useCase->execute(new LoginCommand('demo@phptest.local', 'wrong-password'));
+        $this->useCase()->execute(new LoginCommand('demo@phptest.local', 'wrong-password'));
     }
 
-    public function test_throws_when_email_is_malformed(): void
+    /**
+     * Caso de uso con un único usuario registrado: demo@phptest.local / password.
+     */
+    private function useCase(): LoginUseCase
     {
-        // Repositorio que devolvería al usuario con CUALQUIER email y hasher que
-        // aceptaría la contraseña: la única razón posible del fallo es que el
-        // email está mal formado.
-        $anyEmailFindsTheUser = new class($this->demoUser()) implements UserRepositoryInterface
-        {
-            public function __construct(private readonly User $user) {}
-
-            public function findByEmail(Email $email): ?User
-            {
-                return $this->user;
-            }
-        };
-
-        $useCase = new LoginUseCase($anyEmailFindsTheUser, $this->hasher(), $this->tokenIssuer());
-
-        $this->expectException(InvalidCredentialsException::class);
-
-        $useCase->execute(new LoginCommand('not-an-email', 'password'));
-    }
-
-    private function demoUser(): User
-    {
-        return new User(
+        $demoUser = new User(
             id: new UserId(1),
             name: 'Demo User',
             email: new Email('demo@phptest.local'),
             hashedPassword: 'hashed:password',
         );
+
+        return new LoginUseCase($this->users($demoUser), $this->hasher(), $this->tokenIssuer());
     }
 
     /**

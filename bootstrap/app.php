@@ -1,6 +1,8 @@
 <?php
 
 use Application\Auth\Exception\InvalidCredentialsException;
+use Application\Gif\Exception\FavoriteOwnershipException;
+use Domain\Gif\Exception\FavoriteAlreadyExistsException;
 use Domain\Gif\Exception\GifNotFoundException;
 use Domain\Gif\Exception\GifProviderUnavailableException;
 use Illuminate\Foundation\Application;
@@ -31,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontReport([
             InvalidCredentialsException::class,
             GifNotFoundException::class,
+            FavoriteOwnershipException::class,
+            FavoriteAlreadyExistsException::class,
         ]);
 
         // Excepciones de la aplicación/dominio -> códigos HTTP
@@ -42,6 +46,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (GifNotFoundException $e) => response()->json(
             ['message' => $e->getMessage()],
             Response::HTTP_NOT_FOUND,
+        ));
+
+        $exceptions->render(fn (FavoriteOwnershipException $e) => response()->json(
+            ['message' => $e->getMessage()],
+            Response::HTTP_FORBIDDEN,
+        ));
+
+        $exceptions->render(fn (FavoriteAlreadyExistsException $e) => response()->json(
+            ['message' => $e->getMessage()],
+            Response::HTTP_CONFLICT,
         ));
 
         // GIPHY caído o con error: 502 Bad Gateway. El detalle técnico queda

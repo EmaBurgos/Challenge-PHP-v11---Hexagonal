@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Application\Auth\Port\PasswordHasherInterface;
 use Application\Auth\Port\TokenIssuerInterface;
+use Domain\Gif\Repository\FavoriteGifRepositoryInterface;
 use Domain\Gif\Repository\GifRepositoryInterface;
 use Domain\User\Repository\UserRepositoryInterface;
 use Illuminate\Contracts\Foundation\Application;
@@ -13,6 +14,7 @@ use Infrastructure\Auth\BcryptPasswordHasher;
 use Infrastructure\Auth\PassportTokenIssuer;
 use Infrastructure\Http\Giphy\GiphyHttpGifRepository;
 use Infrastructure\Http\Giphy\GiphyResponseMapper;
+use Infrastructure\Persistence\Eloquent\Repository\EloquentFavoriteGifRepository;
 use Infrastructure\Persistence\Eloquent\Repository\EloquentUserRepository;
 
 /**
@@ -40,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
             timeout: (int) config('services.giphy.timeout', 10),
             attempts: (int) config('services.giphy.attempts', 2),
         ));
+
+        // Favoritos
+        $this->app->bind(FavoriteGifRepositoryInterface::class, EloquentFavoriteGifRepository::class);
     }
 
     public function boot(): void

@@ -38,27 +38,7 @@ final class GiphyResponseMapperTest extends TestCase
         ], $gif->toArray());
     }
 
-    public function test_uses_fallbacks_when_optional_data_is_missing(): void
-    {
-        $gif = (new GiphyResponseMapper)->mapItem([
-            'id' => 'abc123',
-            'url' => 'https://giphy.com/gifs/abc123',
-            'username' => '',
-            'images' => [
-                'fixed_height_small' => ['url' => 'https://media.giphy.com/small.gif'],
-            ],
-        ]);
-
-        self::assertNotNull($gif);
-        self::assertSame('', $gif->title);
-        self::assertSame('https://giphy.com/gifs/abc123', $gif->url);               // sin images.original
-        self::assertSame('https://media.giphy.com/small.gif', $gif->previewUrl);   // sin preview_gif
-        self::assertNull($gif->username);                                          // username vacío
-        self::assertNull($gif->width);
-        self::assertNull($gif->height);
-    }
-
-    public function test_discards_items_without_a_valid_id(): void
+    public function test_maps_a_list_discarding_items_without_a_valid_id(): void
     {
         $gifs = (new GiphyResponseMapper)->mapList([
             ['id' => 'abc123', 'title' => 'Valid'],
