@@ -8,11 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Modelo Eloquent de la tabla "interaction_logs".
- *
- * Es un detalle de infraestructura: fuera del repositorio solo lo usan los
- * tests; el resto de la aplicación trabaja con Domain\Audit\Entity\InteractionLog.
- *
  * @property int $id
  * @property int|null $user_id
  * @property string $service
@@ -28,7 +23,6 @@ class InteractionLogModel extends Model
 {
     protected $table = 'interaction_logs';
 
-    // Solo created_at (lo asigna la entidad); un registro de auditoría no se modifica.
     public $timestamps = false;
 
     protected $fillable = [

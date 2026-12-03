@@ -7,10 +7,6 @@ namespace Tests\Unit;
 use Infrastructure\Http\Giphy\GiphyResponseMapper;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Traducción del JSON de GIPHY a la entidad Gif.
- * El mapper es PHP puro, así que se testea sin Laravel ni HTTP.
- */
 final class GiphyResponseMapperTest extends TestCase
 {
     public function test_maps_a_giphy_gif_object(): void
@@ -33,7 +29,7 @@ final class GiphyResponseMapperTest extends TestCase
             'url' => 'https://media.giphy.com/original.gif',
             'preview_url' => 'https://media.giphy.com/preview.gif',
             'username' => 'giphy-user',
-            'width' => 480,   // GIPHY lo envía como texto
+            'width' => 480,
             'height' => 270,
         ], $gif->toArray());
     }

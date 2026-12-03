@@ -1,0 +1,52 @@
+%% Challenge PHP Hexagonal - Diagrama de casos de uso
+%% Mermaid no tiene un tipo "casos de uso" de UML: se representa con un flowchart
+%% (actor a la izquierda, casos de uso en el centro, sistema externo a la derecha).
+flowchart LR
+    User(["Usuario<br/>(cliente de la API)"])
+    Giphy(["GIPHY API<br/>«sistema externo»"])
+
+    subgraph API["API REST (Laravel 12 - Hexagonal + DDD)"]
+        UC1(["Login<br/>(email + password)"])
+        UC2(["Buscar GIFs<br/>(query, limit, offset)"])
+        UC3(["Buscar GIF por ID<br/>(id)"])
+        UC4(["Guardar GIF favorito<br/>(gif_id, alias, user_id)"])
+        UC5(["Validar token OAuth2<br/>(Bearer)"])
+        UC6(["Registrar interacción<br/>(auditoría)"])
+    end
+
+    User --> UC1
+    User --> UC2
+    User --> UC3
+    User --> UC4
+
+    UC2 --- Giphy
+    UC3 --- Giphy
+    UC4 --- Giphy
+
+    UC2 -. "«include»" .-> UC5
+    UC3 -. "«include»" .-> UC5
+    UC4 -. "«include»" .-> UC5
+
+    UC1 -. "«include»" .-> UC6
+    UC2 -. "«include»" .-> UC6
+    UC3 -. "«include»" .-> UC6
+    UC4 -. "«include»" .-> UC6
+
+    N1>"Token OAuth2 (Passport) que vence a los 30 minutos.<br/>401 si las credenciales son incorrectas."]
+    N2>"403 si user_id no es el usuario autenticado.<br/>409 si ya es favorito. 404 si el GIF no existe."]
+    N3>"Se registra cada request, también los errores:<br/>servicio, cuerpo de petición y respuesta, código HTTP,<br/>IP y usuario. password y access_token se ocultan."]
+    N4>"Si GIPHY falla, la API responde 502."]
+
+    UC1 -.- N1
+    UC4 -.- N2
+    UC6 -.- N3
+    Giphy -.- N4
+
+    classDef actor fill:#fde68a,stroke:#b45309,color:#1f2937
+    classDef external fill:#e0e7ff,stroke:#4338ca,color:#1f2937
+    classDef system fill:#ede9fe,stroke:#6d28d9,color:#1f2937
+    classDef note fill:#fef9c3,stroke:#ca8a04,color:#1f2937
+    class User actor
+    class Giphy external
+    class UC5,UC6 system
+    class N1,N2,N3,N4 note

@@ -10,12 +10,6 @@ use Domain\Gif\ValueObject\Alias;
 use Domain\Gif\ValueObject\GifId;
 use Domain\User\ValueObject\UserId;
 
-/**
- * Entidad de dominio: un GIF que un usuario guardó como favorito.
- *
- * Mientras no se persiste no tiene ID ni fecha de creación; el repositorio
- * devuelve la versión guardada con ambos datos.
- */
 final readonly class FavoriteGif
 {
     public function __construct(
@@ -26,9 +20,6 @@ final readonly class FavoriteGif
         public ?DateTimeImmutable $createdAt = null,
     ) {}
 
-    /**
-     * Crea un favorito nuevo (todavía no persistido).
-     */
     public static function create(UserId $userId, GifId $gifId, Alias $alias): self
     {
         return new self(null, $userId, $gifId, $alias);

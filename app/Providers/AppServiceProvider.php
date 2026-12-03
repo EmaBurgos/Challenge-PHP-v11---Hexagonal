@@ -19,23 +19,16 @@ use Infrastructure\Persistence\Eloquent\Repository\EloquentFavoriteGifRepository
 use Infrastructure\Persistence\Eloquent\Repository\EloquentInteractionLogRepository;
 use Infrastructure\Persistence\Eloquent\Repository\EloquentUserRepository;
 
-/**
- * Composition root: conecta cada puerto (interface) con su adapter.
- *
- * Es el único lugar que sabe qué implementación concreta se usa. Para
- * cambiar de tecnología (p. ej. otro proveedor de tokens) alcanza con
- * cambiar el binding acá, sin tocar los casos de uso.
- */
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Auth / Usuarios
+        // Puertos (interfaces) → adapters. Los casos de uso solo conocen las interfaces.
         $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
         $this->app->bind(PasswordHasherInterface::class, BcryptPasswordHasher::class);
         $this->app->bind(TokenIssuerInterface::class, PassportTokenIssuer::class);
 
-        // GIFs: catálogo externo (API de GIPHY)
+        // GIPHY: api key, URL, timeout e intentos salen de config/services.php (.env).
         $this->app->bind(GifRepositoryInterface::class, fn (Application $app) => new GiphyHttpGifRepository(
             http: $app->make(HttpFactory::class),
             mapper: new GiphyResponseMapper,
@@ -45,15 +38,10 @@ class AppServiceProvider extends ServiceProvider
             attempts: (int) config('services.giphy.attempts', 2),
         ));
 
-        // Favoritos
         $this->app->bind(FavoriteGifRepositoryInterface::class, EloquentFavoriteGifRepository::class);
 
-        // Auditoría
         $this->app->bind(InteractionLogRepositoryInterface::class, EloquentInteractionLogRepository::class);
     }
 
-    public function boot(): void
-    {
-        //
-    }
+    public function boot(): void {}
 }

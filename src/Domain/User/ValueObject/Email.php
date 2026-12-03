@@ -6,9 +6,6 @@ namespace Domain\User\ValueObject;
 
 use InvalidArgumentException;
 
-/**
- * Value Object: dirección de email válida y normalizada (sin espacios y en minúsculas).
- */
 final readonly class Email
 {
     public string $value;

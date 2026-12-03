@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Application\Audit\DTO;
 
-/**
- * Datos de entrada del caso de uso "Registrar interacción".
- * Los bodies ya llegan con los datos sensibles ocultos.
- */
 final readonly class RegisterInteractionCommand
 {
     /**

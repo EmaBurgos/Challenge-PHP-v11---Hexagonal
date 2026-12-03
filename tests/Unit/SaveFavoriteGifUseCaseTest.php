@@ -21,9 +21,6 @@ use Domain\Shared\ValueObject\Pagination;
 use Domain\User\ValueObject\UserId;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Caso de uso Guardar GIF favorito, aislado de GIPHY, Eloquent y Laravel.
- */
 final class SaveFavoriteGifUseCaseTest extends TestCase
 {
     public function test_saves_the_favorite_for_the_authenticated_user(): void
@@ -49,7 +46,6 @@ final class SaveFavoriteGifUseCaseTest extends TestCase
             $useCase->execute(new SaveFavoriteCommand(requestedBy: 1, userId: 2, gifId: 'abc123', alias: 'Not mine'));
             self::fail('A FavoriteOwnershipException was expected.');
         } catch (FavoriteOwnershipException) {
-            // esperado
         }
 
         self::assertFalse($favorites->existsFor(new UserId(2), new GifId('abc123')));
@@ -74,15 +70,11 @@ final class SaveFavoriteGifUseCaseTest extends TestCase
             $useCase->execute(new SaveFavoriteCommand(1, 1, 'missing123', 'Ghost'));
             self::fail('A GifNotFoundException was expected.');
         } catch (GifNotFoundException) {
-            // esperado
         }
 
         self::assertFalse($favorites->existsFor(new UserId(1), new GifId('missing123')));
     }
 
-    /**
-     * Fake del repositorio de favoritos: guarda en memoria y asigna IDs correlativos.
-     */
     private function favorites(FavoriteGif ...$existing): FavoriteGifRepositoryInterface
     {
         return new class($existing) implements FavoriteGifRepositoryInterface
@@ -118,9 +110,6 @@ final class SaveFavoriteGifUseCaseTest extends TestCase
         };
     }
 
-    /**
-     * Fake del catálogo: solo existen los GIFs con los IDs indicados.
-     */
     private function catalogWith(string ...$existingIds): GifRepositoryInterface
     {
         return new class($existingIds) implements GifRepositoryInterface

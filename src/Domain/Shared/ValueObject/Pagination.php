@@ -6,9 +6,6 @@ namespace Domain\Shared\ValueObject;
 
 use InvalidArgumentException;
 
-/**
- * Value Object: paginación de una búsqueda (LIMIT / OFFSET).
- */
 final readonly class Pagination
 {
     public const DEFAULT_LIMIT = 25;
@@ -32,9 +29,6 @@ final readonly class Pagination
         }
     }
 
-    /**
-     * Crea la paginación aplicando los valores por defecto cuando no se informan.
-     */
     public static function from(?int $limit, ?int $offset): self
     {
         return new self($limit ?? self::DEFAULT_LIMIT, $offset ?? self::DEFAULT_OFFSET);

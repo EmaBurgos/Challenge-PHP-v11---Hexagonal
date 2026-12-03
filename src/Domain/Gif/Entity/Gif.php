@@ -6,12 +6,6 @@ namespace Domain\Gif\Entity;
 
 use Domain\Gif\ValueObject\GifId;
 
-/**
- * Entidad de dominio: un GIF (obtenido del proveedor externo).
- *
- * Es independiente de GIPHY: el adapter de infraestructura traduce la
- * respuesta de la API a este objeto.
- */
 final readonly class Gif
 {
     public function __construct(

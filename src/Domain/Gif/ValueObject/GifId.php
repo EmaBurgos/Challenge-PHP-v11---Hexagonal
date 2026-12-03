@@ -6,13 +6,6 @@ namespace Domain\Gif\ValueObject;
 
 use InvalidArgumentException;
 
-/**
- * Value Object: identificador de un GIF.
- *
- * Los IDs de GIPHY son alfanuméricos (p. ej. "xT4uQulxzV39haRFjG"); GIPHY
- * rechaza cualquier otro formato ("invalid GIF id"). Por eso el ID es un
- * string alfanumérico y no un número, aunque la consigna diga "numérico".
- */
 final readonly class GifId
 {
     public const MAX_LENGTH = 64;
@@ -27,6 +20,7 @@ final readonly class GifId
             throw new InvalidArgumentException('GifId cannot be empty.');
         }
 
+        // Los IDs de GIPHY son alfanuméricos (ej. xUd1OEXqJjAywiWD66): por eso es string y no int.
         if (strlen($value) > self::MAX_LENGTH || preg_match('/^[A-Za-z0-9]+$/', $value) !== 1) {
             throw new InvalidArgumentException(sprintf('"%s" is not a valid GIF id.', $value));
         }

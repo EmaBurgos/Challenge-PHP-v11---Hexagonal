@@ -13,9 +13,6 @@ use Domain\Gif\ValueObject\GifSearchResult;
 use Domain\Shared\ValueObject\Pagination;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Caso de uso Buscar GIF por ID, aislado de GIPHY y de Laravel.
- */
 final class GetGifByIdUseCaseTest extends TestCase
 {
     public function test_returns_the_gif_when_it_exists(): void
@@ -40,9 +37,6 @@ final class GetGifByIdUseCaseTest extends TestCase
         $useCase->execute('missing123');
     }
 
-    /**
-     * Fake del catálogo: GIFs en memoria, búsqueda por ID.
-     */
     private function catalogWith(Gif ...$gifs): GifRepositoryInterface
     {
         return new class($gifs) implements GifRepositoryInterface

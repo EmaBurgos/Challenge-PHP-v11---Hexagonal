@@ -11,17 +11,14 @@ use Domain\Gif\Repository\GifRepositoryInterface;
 use Domain\Gif\ValueObject\GifId;
 use InvalidArgumentException;
 
-/**
- * Caso de uso: obtener la información de un GIF específico por su ID.
- */
 final readonly class GetGifByIdUseCase
 {
     public function __construct(private GifRepositoryInterface $gifs) {}
 
     /**
-     * @throws InvalidArgumentException si el ID no tiene un formato válido
-     * @throws GifNotFoundException si el GIF no existe
-     * @throws GifProviderUnavailableException si el proveedor falla
+     * @throws InvalidArgumentException
+     * @throws GifNotFoundException
+     * @throws GifProviderUnavailableException
      */
     public function execute(string $id): Gif
     {

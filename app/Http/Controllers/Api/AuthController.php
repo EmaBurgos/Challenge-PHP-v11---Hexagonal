@@ -9,15 +9,8 @@ use Application\Auth\UseCase\LoginUseCase;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Controller delgado: traduce HTTP -> caso de uso -> HTTP.
- * No contiene lógica de negocio ni accede a la base de datos.
- */
 class AuthController extends Controller
 {
-    /**
-     * POST /api/auth/login
-     */
     public function login(LoginRequest $request, LoginUseCase $loginUseCase): JsonResponse
     {
         $token = $loginUseCase->execute(new LoginCommand(

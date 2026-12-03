@@ -7,9 +7,6 @@ namespace Application\Auth\DTO;
 use DateTimeImmutable;
 use DateTimeInterface;
 
-/**
- * Resultado del caso de uso Login: el token de acceso emitido.
- */
 final readonly class IssuedToken
 {
     public function __construct(

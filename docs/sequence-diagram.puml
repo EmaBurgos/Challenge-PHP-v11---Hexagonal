@@ -1,0 +1,149 @@
+@startuml sequence-diagram
+title Challenge PHP Hexagonal - Diagrama de secuencia (todos los casos de uso)
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Cliente" as Client
+
+box "Entrada HTTP (app/)" #E8F0FE
+    participant "AuditRequestMiddleware" as AM
+    participant "Autenticación\n(Passport, auth:api)" as AUTH
+    participant "Controller\n+ FormRequest" as C
+end box
+
+box "Aplicación (src/Application)" #E8F5E9
+    participant "Caso de uso" as UC
+end box
+
+box "Infraestructura (src/Infrastructure)" #FFF3E0
+    participant "Repositorios\nEloquent" as R
+    participant "PassportTokenIssuer" as TI
+    participant "GiphyHttpGifRepository" as GH
+end box
+
+database "MySQL" as DB
+participant "GIPHY API" as GIPHY
+
+== 1. Login (ruta pública) ==
+Client -> AM : POST /api/auth/login\n{email, password}
+AM -> C : ruta pública, sin token
+note over C : LoginRequest valida email y password (422)
+C -> UC : LoginUseCase.execute(LoginCommand)
+UC -> R : findByEmail(Email)
+R -> DB : SELECT users
+DB --> R : fila o nada
+R --> UC : User o null
+UC -> UC : PasswordHasherInterface.check()\n(BcryptPasswordHasher)
+alt credenciales correctas
+    UC -> TI : issueFor(User)
+    TI -> DB : INSERT oauth_access_tokens\n(vence en 30 min)
+    TI --> UC : IssuedToken
+    UC --> C : IssuedToken
+    C --> AM : 200 {access_token, token_type,\nexpires_in: 1800, expires_at}
+else usuario inexistente o password incorrecto
+    UC --> C : InvalidCredentialsException
+    C --> AM : 401 (mismo mensaje en ambos casos)
+end
+AM -> AM : registra la interacción (bloque 5)
+AM --> Client : 200 / 401 / 422
+
+== 2. Buscar GIFs ==
+Client -> AM : GET /api/gifs?query=cats&limit=10&offset=0\n(Authorization: Bearer)
+AM -> AUTH : valida el token
+alt sin token, inválido o vencido
+    AUTH --> AM : 401
+else token válido
+    AUTH -> C : request autenticado
+    note over C : SearchGifsRequest: query 1-50,\nlimit 1-50, offset 0-4999 (422)
+    C -> UC : SearchGifsUseCase.execute(SearchGifsQuery)
+    UC -> GH : search(query, Pagination)
+    GH -> GIPHY : GET /v1/gifs/search?q=cats&limit=10&offset=0
+    alt GIPHY responde 200
+        GIPHY --> GH : JSON
+        GH --> UC : GifSearchResult (GiphyResponseMapper)
+        UC --> C : GifSearchResult
+        C --> AM : 200 {data, meta}
+    else 5xx o timeout (1 reintento), o 4xx
+        GH --> UC : GifProviderUnavailableException
+        UC --> C : excepción
+        C --> AM : 502
+    end
+end
+AM -> AM : registra la interacción (bloque 5)
+AM --> Client : 200 / 401 / 422 / 502
+
+== 3. Buscar GIF por ID ==
+Client -> AM : GET /api/gifs/{id}\n(Authorization: Bearer)
+AM -> AUTH : valida el token (401 si falla, como en 2)
+AUTH -> C : request autenticado
+note over C : GetGifByIdRequest: id alfanumérico (422)
+C -> UC : GetGifByIdUseCase.execute(id)
+UC -> GH : findById(GifId)
+GH -> GIPHY : GET /v1/gifs/{id}
+alt el GIF existe
+    GIPHY --> GH : 200 JSON
+    GH --> UC : Gif
+    UC --> C : Gif
+    C --> AM : 200 {data}
+else el GIF no existe
+    GIPHY --> GH : 404
+    GH --> UC : null
+    UC --> C : GifNotFoundException
+    C --> AM : 404
+else GIPHY falla
+    GH --> UC : GifProviderUnavailableException
+    UC --> C : excepción
+    C --> AM : 502
+end
+AM -> AM : registra la interacción (bloque 5)
+AM --> Client : 200 / 401 / 404 / 422 / 502
+
+== 4. Guardar GIF favorito ==
+Client -> AM : POST /api/favorites\n{gif_id, alias, user_id}\n(Authorization: Bearer)
+AM -> AUTH : valida el token (401 si falla, como en 2)
+AUTH -> C : request autenticado
+note over C : SaveFavoriteRequest: los 3 campos\nobligatorios, gif_id alfanumérico (422)
+C -> UC : SaveFavoriteGifUseCase.execute(SaveFavoriteCommand)
+alt user_id distinto del usuario autenticado
+    UC --> C : FavoriteOwnershipException
+    C --> AM : 403
+else user_id es el usuario autenticado
+    UC -> R : existsFor(UserId, GifId)
+    R -> DB : SELECT favorite_gifs
+    DB --> R : existe o no
+    alt ya es favorito
+        UC --> C : FavoriteAlreadyExistsException
+        C --> AM : 409
+    else no es favorito
+        UC -> GH : findById(GifId)
+        GH -> GIPHY : GET /v1/gifs/{id}
+        alt el GIF no existe
+            GIPHY --> GH : 404
+            GH --> UC : null
+            UC --> C : GifNotFoundException
+            C --> AM : 404
+        else el GIF existe
+            GIPHY --> GH : 200 JSON
+            GH --> UC : Gif
+            UC -> R : save(FavoriteGif)
+            R -> DB : INSERT favorite_gifs\n(UNIQUE user_id + gif_id: 409 si se duplica)
+            R --> UC : FavoriteGif (con id y created_at)
+            UC --> C : FavoriteGif
+            C --> AM : 201 {data}
+        end
+    end
+end
+AM -> AM : registra la interacción (bloque 5)
+AM --> Client : 201 / 401 / 403 / 404 / 409 / 422 / 502
+
+== 5. Registrar interacción (en todos los requests) ==
+note over AM : Corre después de generar la respuesta,\npor eso también registra los errores.
+AM -> AM : oculta password y access_token ("***")
+AM -> UC : RegisterInteractionUseCase.execute(RegisterInteractionCommand)
+UC -> R : save(InteractionLog)
+R -> DB : INSERT interaction_logs\n(servicio, bodies, código HTTP, IP, usuario)
+note over AM : Si falla, se reporta en el log\ny la respuesta al cliente sale igual.
+
+@enduml

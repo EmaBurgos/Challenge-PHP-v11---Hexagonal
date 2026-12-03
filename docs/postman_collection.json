@@ -1,0 +1,491 @@
+{
+  "info": {
+    "_postman_id": "8e4f2a1b-6c3d-4e5f-a7b8-9c0d1e2f3a4b",
+    "name": "Challenge PHP Hexagonal - GIPHY API",
+    "description": "API REST en Laravel 12 (Hexagonal + DDD) que se integra con GIPHY, con autenticación OAuth2 (Passport).\n\n## Cómo usar\n1. Importá esta colección y el environment `postman_environment.json`.\n2. Seleccioná el environment **Challenge PHP Hexagonal (local)** (arriba a la derecha).\n3. Si tu `APP_PORT` no es 8000, cambiá `base_url` en el environment.\n4. Ejecutá **Auth → Login**: el script guarda `access_token` y `access_token_expires_at` en el environment.\n5. El resto de los requests usan ese token automáticamente (auth Bearer a nivel colección).\n6. **GIFs → Buscar GIFs** guarda el primer `id` encontrado en `gif_id`, que usan *Buscar GIF por ID* y *Guardar GIF favorito*.\n\nTambién se puede correr toda la colección en orden con el **Collection Runner**: cada request tiene tests que verifican el código HTTP.\n\n## Variables del environment\n- `base_url`: URL de la API (por defecto `http://localhost:8000`).\n- `access_token`: lo guarda el Login.\n- `access_token_expires_at`: vencimiento del token (30 minutos, ISO-8601).\n- `user_id`: ID del usuario demo (`demo@phptest.local`, ID 1 en una instalación nueva).\n- `other_user_id`: otro usuario, para provocar el 403.\n- `gif_id`: ID de GIPHY; lo guarda *Buscar GIFs*.\n\n## Carpetas\n- **Auth**: Login (200) y Login con password incorrecto (401).\n- **GIFs**: los 3 servicios protegidos, casos exitosos (200, 200, 201).\n- **Errores**: 401, 403, 404, 409 y 422.\n\nEl 502 (GIPHY caído) no se puede provocar desde Postman: está cubierto por los tests automáticos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {"key": "token", "value": "{{access_token}}", "type": "string"}
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Aviso (no bloquea el request) si el token no existe o ya venció.",
+          "const isLogin = pm.request.url.getPath().endsWith('/auth/login');",
+          "const token = pm.environment.get('access_token');",
+          "const expiresAt = pm.environment.get('access_token_expires_at');",
+          "",
+          "if (!isLogin && !token) {",
+          "    console.warn('No hay access_token: ejecutá primero Auth → Login.');",
+          "} else if (!isLogin && expiresAt && Date.parse(expiresAt) < Date.now()) {",
+          "    console.warn('El access_token venció el ' + expiresAt + ': ejecutá de nuevo Auth → Login.');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Devuelve un token Bearer que vence en 30 minutos', function () {",
+                  "    pm.expect(json.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(json.token_type).to.eql('Bearer');",
+                  "    pm.expect(json.expires_in).to.eql(1800);",
+                  "});",
+                  "",
+                  "// Guarda el token en el environment: el resto de los requests",
+                  "// lo usan automáticamente (auth Bearer a nivel colección).",
+                  "if (!pm.environment.name) {",
+                  "    console.warn('No hay un environment seleccionado: el token no se puede guardar.');",
+                  "} else if (json.access_token) {",
+                  "    pm.environment.set('access_token', json.access_token);",
+                  "    pm.environment.set('access_token_expires_at', json.expires_at);",
+                  "    console.log('access_token guardado en el environment. Vence: ' + json.expires_at);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"demo@phptest.local\",\n    \"password\": \"password\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Autentica con email y password y devuelve un token OAuth2 (Passport) que vence a los 30 minutos.\n\nEl script de *Tests* guarda `access_token` y `access_token_expires_at` en el environment."
+          }
+        },
+        {
+          "name": "Login - password incorrecto (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Mensaje genérico (no revela si el email existe)', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('The provided credentials are incorrect.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"demo@phptest.local\",\n    \"password\": \"password-incorrecto\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Credenciales incorrectas → `InvalidCredentialsException` → 401. Responde el mismo mensaje si el email no existe."
+          }
+        }
+      ]
+    },
+    {
+      "name": "GIFs",
+      "item": [
+        {
+          "name": "Buscar GIFs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test('Devuelve data[] y meta con la paginación', function () {",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "    pm.expect(json.meta).to.include.keys('query', 'count', 'total_count', 'limit', 'offset');",
+                  "});",
+                  "",
+                  "// Guarda el primer ID para Buscar GIF por ID y Guardar GIF favorito.",
+                  "if (json.data && json.data.length > 0) {",
+                  "    pm.environment.set('gif_id', json.data[0].id);",
+                  "    console.log('gif_id guardado: ' + json.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gifs?query=cats&limit=10&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gifs"],
+              "query": [
+                {"key": "query", "value": "cats", "description": "Obligatorio. Término de búsqueda (máx. 50 caracteres)."},
+                {"key": "limit", "value": "10", "description": "Opcional. Entre 1 y 50 (por defecto 25)."},
+                {"key": "offset", "value": "0", "description": "Opcional. Entre 0 y 4999 (por defecto 0)."}
+              ]
+            },
+            "description": "Busca GIFs en GIPHY. Guarda el primer `id` encontrado en la variable `gif_id`."
+          }
+        },
+        {
+          "name": "Buscar GIF por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Devuelve el GIF pedido', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.id).to.eql(pm.environment.get('gif_id'));",
+                  "    pm.expect(json.data).to.include.keys('title', 'url', 'preview_url', 'username', 'width', 'height');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gifs/{{gif_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gifs", "{{gif_id}}"]
+            },
+            "description": "Obtiene un GIF por su ID de GIPHY (alfanumérico). Usa `{{gif_id}}`, que guarda *Buscar GIFs*."
+          }
+        },
+        {
+          "name": "Guardar GIF favorito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Devuelve el favorito guardado', function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.id).to.be.a('number');",
+                  "    pm.expect(data.gif_id).to.eql(pm.environment.get('gif_id'));",
+                  "    pm.expect(data.user_id).to.eql(Number(pm.environment.get('user_id')));",
+                  "    pm.expect(data.alias).to.eql('Mi favorito');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"gif_id\": \"{{gif_id}}\",\n    \"alias\": \"Mi favorito\",\n    \"user_id\": {{user_id}}\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/favorites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "favorites"]
+            },
+            "description": "Guarda `{{gif_id}}` como favorito del usuario autenticado → 201.\n\n`user_id` tiene que ser el del usuario del token (si no, 403). Si ese GIF ya es favorito del usuario, responde 409: por eso, al correr la colección por segunda vez, este request da 409. Para volver a ver el 201, buscá otro término o cambiá `gif_id`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errores",
+      "item": [
+        {
+          "name": "Buscar GIFs sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gifs?query=cats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gifs"],
+              "query": [
+                {"key": "query", "value": "cats"}
+              ]
+            },
+            "description": "Sin header `Authorization` → 401 (middleware `auth:api`). También queda registrado en la auditoría."
+          }
+        },
+        {
+          "name": "Buscar GIFs sin query (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Indica el campo con error', function () {",
+                  "    pm.expect(pm.response.json().errors).to.have.property('query');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gifs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gifs"]
+            },
+            "description": "Falta el parámetro obligatorio `query` → 422."
+          }
+        },
+        {
+          "name": "Buscar GIF inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gifs/zzzzzzzzzzzzzzzzzz",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gifs", "zzzzzzzzzzzzzzzzzz"]
+            },
+            "description": "ID con formato válido que no existe en GIPHY → `GifNotFoundException` → 404."
+          }
+        },
+        {
+          "name": "Buscar GIF con ID inválido (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/gifs/id-con-guiones",
+              "host": ["{{base_url}}"],
+              "path": ["api", "gifs", "id-con-guiones"]
+            },
+            "description": "Los IDs de GIPHY son alfanuméricos: un ID con otros caracteres se rechaza con 422 sin consultar a GIPHY."
+          }
+        },
+        {
+          "name": "Guardar favorito duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"gif_id\": \"{{gif_id}}\",\n    \"alias\": \"Duplicado\",\n    \"user_id\": {{user_id}}\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/favorites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "favorites"]
+            },
+            "description": "Ejecutar después de *Guardar GIF favorito*: el mismo usuario y el mismo GIF → `FavoriteAlreadyExistsException` → 409."
+          }
+        },
+        {
+          "name": "Guardar favorito para otro usuario (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"gif_id\": \"{{gif_id}}\",\n    \"alias\": \"No es mío\",\n    \"user_id\": {{other_user_id}}\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/favorites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "favorites"]
+            },
+            "description": "`user_id` distinto del usuario del token → `FavoriteOwnershipException` → 403. Un usuario solo puede guardar favoritos para sí mismo."
+          }
+        },
+        {
+          "name": "Guardar favorito sin datos (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Indica los 3 campos obligatorios', function () {",
+                  "    pm.expect(pm.response.json().errors).to.include.keys('gif_id', 'alias', 'user_id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/favorites",
+              "host": ["{{base_url}}"],
+              "path": ["api", "favorites"]
+            },
+            "description": "Body vacío → 422 con los errores de `gif_id`, `alias` y `user_id`."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,12 +13,6 @@ use Domain\User\Repository\UserRepositoryInterface;
 use Domain\User\ValueObject\Email;
 use InvalidArgumentException;
 
-/**
- * Caso de uso: autenticar a un usuario con email y contraseña y emitirle
- * un token de acceso.
- *
- * Solo depende de puertos (interfaces), nunca de Eloquent o Passport.
- */
 final readonly class LoginUseCase
 {
     public function __construct(
@@ -40,6 +34,7 @@ final readonly class LoginUseCase
 
         $user = $this->users->findByEmail($email);
 
+        // Mismo error si el email no existe o el password es incorrecto: no se revela qué usuarios existen.
         if ($user === null || ! $this->hasher->check($command->password, $user->hashedPassword)) {
             throw InvalidCredentialsException::create();
         }

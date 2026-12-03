@@ -35,12 +35,11 @@ return [
         ],
     ],
 
-    // API de GIPHY (https://developers.giphy.com/docs/api)
     'giphy' => [
         'api_key' => env('GIPHY_API_KEY'),
         'base_url' => env('GIPHY_BASE_URL', 'https://api.giphy.com/v1'),
-        'timeout' => (int) env('GIPHY_TIMEOUT', 10),   // segundos
-        'attempts' => (int) env('GIPHY_ATTEMPTS', 2),  // intentos ante errores transitorios
+        'timeout' => (int) env('GIPHY_TIMEOUT', 10),
+        'attempts' => (int) env('GIPHY_ATTEMPTS', 2),
     ],
 
 ];

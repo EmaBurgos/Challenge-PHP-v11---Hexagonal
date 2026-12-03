@@ -21,8 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // La API no tiene pantalla de login: un invitado recibe 401 en JSON
-        // (por defecto Laravel intentaría redirigir a la ruta "login").
+        // La API no tiene pantalla de login: un invitado recibe 401, no una redirección.
         $middleware->redirectGuestsTo(fn () => null);
 
         // Auditoría: cada request a /api/* queda registrado en interaction_logs.
@@ -30,21 +29,17 @@ return Application::configure(basePath: dirname(__DIR__))
             AuditRequestMiddleware::class,
         ]);
 
-        // Laravel ordena los middlewares por prioridad y ejecuta "auth:api" primero.
-        // Si la auditoría quedara detrás, un request sin token (401) se cortaría
-        // antes de registrarse. Con esto la auditoría envuelve a la autenticación.
+        // La auditoría tiene que correr antes que auth:api; si no, los 401 sin token no se registran.
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: AuditRequestMiddleware::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Toda respuesta de /api/* (incluidos los errores) se devuelve en JSON.
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson()
         );
 
-        // Errores esperables causados por el cliente: no se registran en el log.
         $exceptions->dontReport([
             InvalidCredentialsException::class,
             GifNotFoundException::class,
@@ -52,7 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             FavoriteAlreadyExistsException::class,
         ]);
 
-        // Excepciones de la aplicación/dominio -> códigos HTTP
+        // Excepciones de dominio → código HTTP.
         $exceptions->render(fn (InvalidCredentialsException $e) => response()->json(
             ['message' => $e->getMessage()],
             Response::HTTP_UNAUTHORIZED,
@@ -73,8 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Response::HTTP_CONFLICT,
         ));
 
-        // GIPHY caído o con error: 502 Bad Gateway. El detalle técnico queda
-        // en el log (la excepción se sigue reportando); al cliente, un mensaje genérico.
+        // GIPHY caído o con timeout: 502 con un mensaje genérico, sin exponer el detalle.
         $exceptions->render(fn (GifProviderUnavailableException $e) => response()->json(
             ['message' => 'The GIF provider is currently unavailable. Please try again later.'],
             Response::HTTP_BAD_GATEWAY,

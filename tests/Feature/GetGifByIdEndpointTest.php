@@ -12,10 +12,6 @@ use Laravel\Passport\Passport;
 use Tests\Feature\Concerns\FakesGiphy;
 use Tests\TestCase;
 
-/**
- * GET /api/gifs/{id} (integración: HTTP + caso de uso + adapter de GIPHY).
- * GIPHY se simula con Http::fake(): ningún test sale a internet.
- */
 final class GetGifByIdEndpointTest extends TestCase
 {
     use FakesGiphy;

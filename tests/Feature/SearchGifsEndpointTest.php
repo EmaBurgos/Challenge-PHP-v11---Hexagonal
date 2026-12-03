@@ -12,10 +12,6 @@ use Laravel\Passport\Passport;
 use Tests\Feature\Concerns\FakesGiphy;
 use Tests\TestCase;
 
-/**
- * GET /api/gifs (integración: HTTP + caso de uso + adapter de GIPHY).
- * GIPHY se simula con Http::fake(): ningún test sale a internet.
- */
 final class SearchGifsEndpointTest extends TestCase
 {
     use FakesGiphy;
@@ -29,7 +25,7 @@ final class SearchGifsEndpointTest extends TestCase
     {
         parent::setUp();
 
-        // Si algún test intentara llamar a una URL no simulada, falla.
+        // Ningún test sale a internet: un request a GIPHY sin Http::fake() hace fallar el test.
         Http::preventStrayRequests();
     }
 
@@ -61,7 +57,6 @@ final class SearchGifsEndpointTest extends TestCase
                 'offset' => 20,
             ]);
 
-        // El término y la paginación viajan a GIPHY tal como los pidió el cliente.
         Http::assertSent(function (Request $request): bool {
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
 
@@ -101,7 +96,6 @@ final class SearchGifsEndpointTest extends TestCase
             ->assertStatus(502)
             ->assertExactJson(['message' => 'The GIF provider is currently unavailable. Please try again later.']);
 
-        // Un 5xx es un error transitorio: se reintenta una vez (2 intentos en total).
         Http::assertSentCount(2);
     }
 

@@ -7,10 +7,6 @@ namespace Domain\Gif\ValueObject;
 use Domain\Gif\Entity\Gif;
 use Domain\Shared\ValueObject\Pagination;
 
-/**
- * Resultado de una búsqueda: la página de GIFs encontrada y el total de
- * resultados disponibles (para que el cliente pueda paginar con LIMIT/OFFSET).
- */
 final readonly class GifSearchResult
 {
     /**

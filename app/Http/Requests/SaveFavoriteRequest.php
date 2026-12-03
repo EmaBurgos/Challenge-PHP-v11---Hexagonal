@@ -6,13 +6,6 @@ use App\Rules\ValidGifId;
 use Domain\Gif\ValueObject\Alias;
 use Illuminate\Foundation\Http\FormRequest;
 
-/**
- * Validación de POST /api/favorites (Guardar GIF favorito). Si falla, responde 422.
- *
- *  GIF_ID  : requerido | ID de GIPHY (alfanumérico; ver Domain\Gif\ValueObject\GifId)
- *  ALIAS   : requerido | cadena (máx. 100)
- *  USER_ID : requerido | numérico
- */
 class SaveFavoriteRequest extends FormRequest
 {
     public function authorize(): bool

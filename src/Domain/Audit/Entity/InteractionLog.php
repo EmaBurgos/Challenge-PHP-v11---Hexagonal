@@ -7,12 +7,6 @@ namespace Domain\Audit\Entity;
 use DateTimeImmutable;
 use Domain\User\ValueObject\UserId;
 
-/**
- * Entidad de dominio: una interacción con la API (quién llamó a qué servicio,
- * con qué datos, qué se respondió y desde qué IP).
- *
- * Mientras no se persiste no tiene ID; el repositorio devuelve la versión guardada.
- */
 final readonly class InteractionLog
 {
     /**
@@ -33,8 +27,6 @@ final readonly class InteractionLog
     ) {}
 
     /**
-     * Crea un registro nuevo (todavía no persistido) con la fecha actual.
-     *
      * @param  array<array-key, mixed>|null  $requestBody
      * @param  array<array-key, mixed>|null  $responseBody
      */

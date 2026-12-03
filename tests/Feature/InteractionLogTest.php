@@ -13,9 +13,6 @@ use Tests\Feature\Concerns\FakesGiphy;
 use Tests\Feature\Concerns\SetsUpPassport;
 use Tests\TestCase;
 
-/**
- * Auditoría: cada request a la API queda registrado en interaction_logs.
- */
 final class InteractionLogTest extends TestCase
 {
     use FakesGiphy;
@@ -54,11 +51,8 @@ final class InteractionLogTest extends TestCase
     {
         Http::fake();
 
-        // 401 del caso de uso (credenciales incorrectas)...
         $this->postJson('/api/auth/login', ['email' => 'nobody@phptest.local', 'password' => 'whatever'])
             ->assertUnauthorized();
-        // ...y 401 del middleware de autenticación (sin token): la auditoría
-        // corre antes que "auth:api", así que también lo registra.
         $this->getJson('/api/gifs?query=cats')->assertUnauthorized();
 
         $logs = InteractionLogModel::query()->orderBy('id')->get();

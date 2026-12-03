@@ -8,11 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Modelo Eloquent de la tabla "favorite_gifs".
- *
- * Es un detalle de infraestructura: fuera del repositorio nadie lo usa,
- * el resto de la aplicación trabaja con la entidad Domain\Gif\Entity\FavoriteGif.
- *
  * @property int $id
  * @property int $user_id
  * @property string $gif_id

@@ -14,9 +14,6 @@ use Domain\User\ValueObject\UserId;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Infrastructure\Persistence\Eloquent\Models\FavoriteGifModel;
 
-/**
- * Adapter: implementa el puerto de favoritos con Eloquent (MySQL).
- */
 final class EloquentFavoriteGifRepository implements FavoriteGifRepositoryInterface
 {
     public function existsFor(UserId $userId, GifId $gifId): bool
@@ -36,8 +33,7 @@ final class EloquentFavoriteGifRepository implements FavoriteGifRepositoryInterf
                 'alias' => $favorite->alias->value,
             ]);
         } catch (UniqueConstraintViolationException) {
-            // Dos requests simultáneos pueden pasar el chequeo existsFor();
-            // el índice único (user_id, gif_id) es la garantía final.
+            // Dos requests simultáneos pueden pasar existsFor(); el índice único es la garantía final.
             throw FavoriteAlreadyExistsException::forUserAndGif($favorite->userId, $favorite->gifId);
         }
 

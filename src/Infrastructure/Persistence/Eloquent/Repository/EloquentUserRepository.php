@@ -10,12 +10,6 @@ use Domain\User\Repository\UserRepositoryInterface;
 use Domain\User\ValueObject\Email;
 use Domain\User\ValueObject\UserId;
 
-/**
- * Adapter: implementa el puerto de usuarios con Eloquent (MySQL).
- *
- * Traduce el modelo Eloquent a la entidad de dominio, para que el resto
- * de la aplicación nunca dependa de Eloquent.
- */
 final class EloquentUserRepository implements UserRepositoryInterface
 {
     public function findByEmail(Email $email): ?User

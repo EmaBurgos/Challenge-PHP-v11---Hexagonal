@@ -13,10 +13,6 @@ use Domain\User\Entity\User;
 use Laravel\Passport\Passport;
 use RuntimeException;
 
-/**
- * Adapter: emite tokens OAuth2 (JWT Bearer) con Laravel Passport, usando
- * el Personal Access Client. La duración la define AuthServiceProvider.
- */
 final class PassportTokenIssuer implements TokenIssuerInterface
 {
     private const TOKEN_NAME = 'api-access';
@@ -31,6 +27,7 @@ final class PassportTokenIssuer implements TokenIssuerInterface
             throw new RuntimeException('Eloquent user not found while issuing the access token.');
         }
 
+        // Passport emite el token con el personal access client (passport:client --personal).
         $result = $model->createToken(self::TOKEN_NAME);
 
         $lifetimeInSeconds = (int) CarbonInterval::instance(Passport::personalAccessTokensExpireIn())->totalSeconds;

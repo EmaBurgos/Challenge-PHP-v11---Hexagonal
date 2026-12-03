@@ -9,16 +9,11 @@ use Application\Gif\UseCase\SaveFavoriteGifUseCase;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Controller delgado de favoritos: traduce HTTP -> caso de uso -> HTTP.
- */
 class FavoriteController extends Controller
 {
-    /**
-     * POST /api/favorites
-     */
     public function store(SaveFavoriteRequest $request, SaveFavoriteGifUseCase $saveFavorite): JsonResponse
     {
+        // requestedBy sale del token y userId del body: el caso de uso los compara (403).
         $favorite = $saveFavorite->execute(new SaveFavoriteCommand(
             requestedBy: (int) $request->user()->getKey(),
             userId: (int) $request->validated('user_id'),

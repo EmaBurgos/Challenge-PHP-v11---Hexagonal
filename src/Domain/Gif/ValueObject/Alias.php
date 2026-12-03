@@ -6,9 +6,6 @@ namespace Domain\Gif\ValueObject;
 
 use InvalidArgumentException;
 
-/**
- * Value Object: nombre con el que un usuario guarda un GIF favorito.
- */
 final readonly class Alias
 {
     public const MAX_LENGTH = 100;

@@ -17,14 +17,6 @@ use Domain\Gif\ValueObject\GifId;
 use Domain\User\ValueObject\UserId;
 use InvalidArgumentException;
 
-/**
- * Caso de uso: almacenar para un usuario un GIF favorito.
- *
- * Las verificaciones van de la más barata a la más cara:
- *  1. el usuario solo puede guardar favoritos propios       -> 403
- *  2. el favorito no puede estar repetido (consulta local)  -> 409
- *  3. el GIF debe existir en el proveedor (llamada externa) -> 404
- */
 final readonly class SaveFavoriteGifUseCase
 {
     public function __construct(
@@ -33,7 +25,7 @@ final readonly class SaveFavoriteGifUseCase
     ) {}
 
     /**
-     * @throws InvalidArgumentException si algún dato tiene un formato inválido
+     * @throws InvalidArgumentException
      * @throws FavoriteOwnershipException
      * @throws FavoriteAlreadyExistsException
      * @throws GifNotFoundException
@@ -44,6 +36,7 @@ final readonly class SaveFavoriteGifUseCase
         $owner = new UserId($command->userId);
         $requestedBy = new UserId($command->requestedBy);
 
+        // 403: solo se puede guardar un favorito para uno mismo.
         if (! $owner->equals($requestedBy)) {
             throw FavoriteOwnershipException::cannotSaveForAnotherUser($requestedBy, $owner);
         }
@@ -51,10 +44,12 @@ final readonly class SaveFavoriteGifUseCase
         $gifId = new GifId($command->gifId);
         $alias = new Alias($command->alias);
 
+        // 409: consulta local, antes de llamar a GIPHY.
         if ($this->favorites->existsFor($owner, $gifId)) {
             throw FavoriteAlreadyExistsException::forUserAndGif($owner, $gifId);
         }
 
+        // 404: el GIF tiene que existir en GIPHY. Es la llamada externa, por eso va al final.
         if ($this->gifs->findById($gifId) === null) {
             throw GifNotFoundException::withId($gifId);
         }

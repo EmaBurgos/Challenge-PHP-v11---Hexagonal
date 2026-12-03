@@ -9,9 +9,6 @@ use Domain\Audit\Entity\InteractionLog;
 use Domain\Audit\Repository\InteractionLogRepositoryInterface;
 use Domain\User\ValueObject\UserId;
 
-/**
- * Caso de uso: Registrar una interacción con la API (auditoría).
- */
 final readonly class RegisterInteractionUseCase
 {
     public function __construct(

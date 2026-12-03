@@ -12,14 +12,8 @@ use Domain\Gif\Entity\Gif;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Controller delgado de GIFs: traduce HTTP -> caso de uso -> HTTP.
- */
 class GifController extends Controller
 {
-    /**
-     * GET /api/gifs?query=&limit=&offset=
-     */
     public function search(SearchGifsRequest $request, SearchGifsUseCase $searchGifs): JsonResponse
     {
         $result = $searchGifs->execute(new SearchGifsQuery(
@@ -40,9 +34,6 @@ class GifController extends Controller
         ], Response::HTTP_OK);
     }
 
-    /**
-     * GET /api/gifs/{id}
-     */
     public function show(GetGifByIdRequest $request, GetGifByIdUseCase $getGifById): JsonResponse
     {
         $gif = $getGifById->execute((string) $request->validated('id'));

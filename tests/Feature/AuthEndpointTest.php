@@ -10,9 +10,6 @@ use Illuminate\Support\Carbon;
 use Tests\Feature\Concerns\SetsUpPassport;
 use Tests\TestCase;
 
-/**
- * POST /api/auth/login (integración completa: HTTP + caso de uso + Eloquent + Passport).
- */
 final class AuthEndpointTest extends TestCase
 {
     use RefreshDatabase;
@@ -44,9 +41,8 @@ final class AuthEndpointTest extends TestCase
             ->assertJsonPath('token_type', 'Bearer')
             ->assertJsonPath('expires_in', 1800);
 
-        // Passport (league/oauth2-server) usa el reloj real del sistema, por eso
-        // se compara contra "ahora + 30 minutos" con unos segundos de tolerancia.
         $expiresAt = Carbon::parse($response->json('expires_at'));
+        // Passport usa el reloj real del sistema, por eso se compara con unos segundos de tolerancia.
         $this->assertEqualsWithDelta(now()->addMinutes(30)->getTimestamp(), $expiresAt->getTimestamp(), 5);
     }
 

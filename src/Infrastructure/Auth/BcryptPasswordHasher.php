@@ -7,9 +7,6 @@ namespace Infrastructure\Auth;
 use Application\Auth\Port\PasswordHasherInterface;
 use Illuminate\Contracts\Hashing\Hasher;
 
-/**
- * Adapter: verifica contraseñas con el Hasher de Laravel (bcrypt por defecto).
- */
 final readonly class BcryptPasswordHasher implements PasswordHasherInterface
 {
     public function __construct(private Hasher $hasher) {}

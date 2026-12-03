@@ -1,0 +1,67 @@
+@startuml use-case-diagram
+title Challenge PHP Hexagonal - Diagrama de casos de uso
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Usuario\n(cliente de la API)" as User
+actor "GIPHY API" as Giphy <<sistema externo>>
+
+rectangle "API REST (Laravel 12 - Hexagonal + DDD)" {
+    usecase "Login\n(email + password)" as UC1
+    usecase "Buscar GIFs\n(query, limit, offset)" as UC2
+    usecase "Buscar GIF por ID\n(id)" as UC3
+    usecase "Guardar GIF favorito\n(gif_id, alias, user_id)" as UC4
+    usecase "Validar token OAuth2\n(Bearer)" as UC5
+    usecase "Registrar interacción\n(auditoría)" as UC6
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+
+UC2 --> Giphy
+UC3 --> Giphy
+UC4 --> Giphy
+
+UC2 ..> UC5 : <<include>>
+UC3 ..> UC5 : <<include>>
+UC4 ..> UC5 : <<include>>
+
+UC1 ..> UC6 : <<include>>
+UC2 ..> UC6 : <<include>>
+UC3 ..> UC6 : <<include>>
+UC4 ..> UC6 : <<include>>
+
+note right of UC1
+  Devuelve un token OAuth2 (Passport)
+  que vence a los 30 minutos.
+  401 si las credenciales son incorrectas.
+end note
+
+note right of UC4
+  403 si user_id no es el usuario autenticado.
+  409 si el GIF ya es favorito del usuario.
+  404 si el GIF no existe en GIPHY.
+end note
+
+note right of UC5
+  401 si falta el token,
+  es inválido o venció.
+end note
+
+note bottom of UC6
+  Se registra cada request, también los errores:
+  servicio, cuerpo de la petición, código HTTP,
+  cuerpo de la respuesta, IP y usuario.
+  password y access_token se guardan como "***".
+end note
+
+note bottom of Giphy
+  Si GIPHY no responde o devuelve
+  un error, la API responde 502.
+end note
+
+@enduml

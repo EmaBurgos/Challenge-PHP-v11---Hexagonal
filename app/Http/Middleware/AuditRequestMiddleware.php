@@ -11,16 +11,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
-/**
- * Registra cada interacción con la API: servicio consultado, cuerpo de la
- * petición, código HTTP, cuerpo de la respuesta, IP de origen y usuario.
- *
- * Se aplica a todo el grupo "api" (ver bootstrap/app.php). Corre DESPUÉS de
- * generar la respuesta, por eso también registra los errores (401, 404, 422...).
- */
 final class AuditRequestMiddleware
 {
-    /** Claves cuyo valor nunca se guarda (en la petición ni en la respuesta). */
+    // Passwords y tokens nunca se guardan en claro: se reemplazan por "***".
     private const SENSITIVE_KEYS = ['password', 'password_confirmation', 'token', 'access_token', 'refresh_token'];
 
     private const REDACTED = '***';
@@ -34,13 +27,13 @@ final class AuditRequestMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Primero se genera la respuesta y después se registra: así quedan también los errores (401, 422, 502...).
         $response = $next($request);
 
         try {
             $this->register($request, $response);
         } catch (Throwable $e) {
-            // La auditoría nunca debe romper la respuesta al cliente;
-            // el error queda en el log para poder investigarlo.
+            // Si falla la auditoría, la respuesta al cliente sale igual.
             report($e);
         }
 
@@ -49,6 +42,7 @@ final class AuditRequestMiddleware
 
     private function register(Request $request, Response $response): void
     {
+        // null en el login y en los 401: no hay usuario autenticado.
         $userId = $request->user()?->getAuthIdentifier();
 
         $this->registerInteraction->execute(new RegisterInteractionCommand(
@@ -63,9 +57,6 @@ final class AuditRequestMiddleware
         ));
     }
 
-    /**
-     * Nombre del servicio: el nombre de la ruta (p. ej. "gifs.search").
-     */
     private function service(Request $request): string
     {
         $routeName = $request->route()?->getName();
@@ -88,15 +79,12 @@ final class AuditRequestMiddleware
 
         $decoded = json_decode($content, true);
 
-        // Si no es un JSON (p. ej. una página de error HTML), se guarda recortado.
         return is_array($decoded)
             ? $this->redact($decoded)
             : ['_raw' => mb_substr($content, 0, 500)];
     }
 
     /**
-     * Reemplaza los valores sensibles por "***", también en arrays anidados.
-     *
      * @param  array<array-key, mixed>  $data
      * @return array<array-key, mixed>
      */

@@ -1,0 +1,76 @@
+%% Challenge PHP Hexagonal - Diagrama Entidad-Relación (DER)
+%% Tablas propias (favorite_gifs, interaction_logs) + users + las dos tablas
+%% principales de Passport (clientes y tokens). No se dibujan las tablas estándar
+%% de Laravel que la API no usa (cache, jobs, sessions, password_reset_tokens) ni
+%% las auxiliares de Passport (oauth_auth_codes, oauth_refresh_tokens,
+%% oauth_personal_access_clients).
+erDiagram
+    users ||--o{ favorite_gifs : "guarda"
+    users |o--o{ interaction_logs : "realiza (user_id nullable)"
+    users |o--o{ oauth_access_tokens : "tiene"
+    oauth_clients ||--o{ oauth_access_tokens : "emite"
+
+    users {
+        BIGINT id PK
+        VARCHAR name
+        VARCHAR email UK
+        TIMESTAMP email_verified_at
+        VARCHAR password "hash bcrypt"
+        VARCHAR remember_token
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    favorite_gifs {
+        BIGINT id PK
+        BIGINT user_id FK "UNIQUE (user_id, gif_id)"
+        VARCHAR gif_id "ID de GIPHY, max 64"
+        VARCHAR alias "max 100"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    interaction_logs {
+        BIGINT id PK
+        BIGINT user_id FK "nullable"
+        VARCHAR service "nombre de la ruta, ej. gifs.search"
+        VARCHAR method "max 10"
+        VARCHAR path
+        JSON request_body "password oculto"
+        JSON response_body "access_token oculto"
+        SMALLINT http_status
+        VARCHAR ip "max 45, IPv6"
+        TIMESTAMP created_at
+    }
+
+    oauth_access_tokens {
+        VARCHAR id PK
+        BIGINT user_id "nullable"
+        BIGINT client_id
+        VARCHAR name
+        TEXT scopes
+        BOOLEAN revoked
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        DATETIME expires_at "30 minutos"
+    }
+
+    oauth_clients {
+        BIGINT id PK
+        BIGINT user_id "nullable"
+        VARCHAR name
+        VARCHAR secret
+        VARCHAR provider
+        TEXT redirect
+        BOOLEAN personal_access_client
+        BOOLEAN password_client
+        BOOLEAN revoked
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    %% Notas:
+    %% - favorite_gifs.gif_id referencia a GIPHY (sistema externo), no es FK.
+    %% - favorite_gifs: si se borra el usuario, se borran sus favoritos (cascade).
+    %% - interaction_logs: si se borra el usuario, user_id queda en NULL (set null).
+    %% - Passport no crea FKs: las relaciones de oauth_* son lógicas.

@@ -43,7 +43,6 @@ return [
             'provider' => 'users',
         ],
 
-        // API: autenticación OAuth2 con tokens Bearer emitidos por Passport
         'api' => [
             'driver' => 'passport',
             'provider' => 'users',

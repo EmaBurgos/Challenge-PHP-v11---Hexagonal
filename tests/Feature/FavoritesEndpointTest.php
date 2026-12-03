@@ -12,9 +12,6 @@ use Laravel\Passport\Passport;
 use Tests\Feature\Concerns\FakesGiphy;
 use Tests\TestCase;
 
-/**
- * POST /api/favorites (integración: HTTP + caso de uso + GIPHY simulado + base de datos).
- */
 final class FavoritesEndpointTest extends TestCase
 {
     use FakesGiphy;
@@ -73,7 +70,6 @@ final class FavoritesEndpointTest extends TestCase
             ->assertExactJson(['message' => "User {$user->id} already has GIF \"abc123\" as a favorite."]);
 
         $this->assertDatabaseCount('favorite_gifs', 1);
-        // El duplicado se detecta en la base local, sin consultar a GIPHY.
         Http::assertNothingSent();
     }
 

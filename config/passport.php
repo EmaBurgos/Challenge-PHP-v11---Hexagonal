@@ -72,16 +72,6 @@ return [
         'secret' => env('PASSPORT_PERSONAL_ACCESS_CLIENT_SECRET'),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Token Lifetime
-    |--------------------------------------------------------------------------
-    |
-    | Minutos de vida de los tokens de acceso. La consigna pide 30 minutos.
-    | Se aplica en App\Providers\AuthServiceProvider.
-    |
-    */
-
     'token_ttl_minutes' => (int) env('PASSPORT_TOKEN_TTL_MINUTES', 30),
 
 ];

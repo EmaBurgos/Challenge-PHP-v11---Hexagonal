@@ -1,5 +1,4 @@
 services:
-  # PHP 8.3 FPM: ejecuta Laravel (composer, artisan, tests)
   app:
     build:
       context: ./docker/php
@@ -15,7 +14,6 @@ services:
     networks:
       - phptest
 
-  # Servidor web: recibe HTTP y delega PHP al contenedor "app"
   nginx:
     image: nginx:1.27-alpine
     container_name: phptest_nginx
@@ -30,7 +28,6 @@ services:
     networks:
       - phptest
 
-  # Base de datos MySQL 8
   db:
     image: mysql:8.0
     container_name: phptest_db
@@ -41,7 +38,6 @@ services:
       MYSQL_USER: ${DB_USERNAME:-phptest}
       MYSQL_PASSWORD: ${DB_PASSWORD:-phptest}
     ports:
-      # Puerto en la máquina host (para conectarse con DBeaver, Workbench, etc.)
       - "${DB_FORWARD_PORT:-3306}:3306"
     volumes:
       - phptest_db_data:/var/lib/mysql

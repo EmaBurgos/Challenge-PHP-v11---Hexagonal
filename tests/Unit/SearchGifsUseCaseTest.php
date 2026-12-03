@@ -13,9 +13,6 @@ use Domain\Gif\ValueObject\GifSearchResult;
 use Domain\Shared\ValueObject\Pagination;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Caso de uso Buscar GIFs, aislado de GIPHY y de Laravel.
- */
 final class SearchGifsUseCaseTest extends TestCase
 {
     public function test_searches_with_the_given_term_and_pagination(): void
@@ -40,10 +37,6 @@ final class SearchGifsUseCaseTest extends TestCase
         self::assertSame(Pagination::DEFAULT_OFFSET, $result->pagination->offset);
     }
 
-    /**
-     * Fake del catálogo: devuelve un GIF cuyo título refleja el término
-     * recibido, y la misma paginación que le llegó.
-     */
     private function catalog(): GifRepositoryInterface
     {
         return new class implements GifRepositoryInterface
@@ -59,7 +52,7 @@ final class SearchGifsUseCaseTest extends TestCase
 
             public function findById(GifId $id): ?Gif
             {
-                return null; // no se usa en estos tests
+                return null;
             }
         };
     }

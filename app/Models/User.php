@@ -9,10 +9,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
 
-/**
- * Modelo Eloquent de la tabla "users" (detalle de infraestructura).
- * HasApiTokens habilita la emisión de tokens OAuth2 con Passport.
- */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */

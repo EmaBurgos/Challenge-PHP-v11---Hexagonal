@@ -17,19 +17,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Throwable;
 
-/**
- * Adapter: implementa el catálogo de GIFs consumiendo la API REST de GIPHY.
- *
- * Buenas prácticas de integración aplicadas:
- *  - timeout de conexión y de respuesta (nunca esperar indefinidamente),
- *  - reintentos solo ante errores transitorios (sin conexión o 5xx),
- *  - cualquier falla se traduce a una excepción de dominio
- *    (GifProviderUnavailableException), así los detalles HTTP no se filtran
- *    hacia la aplicación.
- *
- * @see https://developers.giphy.com/docs/api/endpoint#search
- * @see https://developers.giphy.com/docs/api/endpoint#get-gif-by-id
- */
 final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
 {
     private const RETRY_SLEEP_MS = 200;
@@ -47,6 +34,7 @@ final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
 
     public function search(string $query, Pagination $pagination): GifSearchResult
     {
+        // GET a GIPHY: /v1/gifs/search?q=...&limit=...&offset=...
         $response = $this->send('/gifs/search', [
             'q' => $query,
             'limit' => $pagination->limit,
@@ -65,9 +53,10 @@ final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
 
     public function findById(GifId $id): ?Gif
     {
+        // GET a GIPHY: /v1/gifs/{id}
         $response = $this->send('/gifs/'.rawurlencode($id->value));
 
-        // GIPHY responde 404 si el GIF no existe y 400 si considera inválido el ID.
+        // GIPHY responde 404 si el ID no existe y 400 si tiene un formato que no reconoce.
         if ($response->notFound() || $response->badRequest()) {
             return null;
         }
@@ -80,13 +69,14 @@ final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
     /**
      * @param  array<string, scalar>  $query
      *
-     * @throws GifProviderUnavailableException si no hay conexión con GIPHY
+     * @throws GifProviderUnavailableException
      */
     private function send(string $path, array $query = []): Response
     {
         try {
             return $this->client()->get($path, ['api_key' => $this->apiKey] + $query);
         } catch (ConnectionException $e) {
+            // Sin conexión o timeout, incluso después del reintento: termina en 502.
             throw GifProviderUnavailableException::connectionFailed($e);
         }
     }
@@ -94,7 +84,7 @@ final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
     /**
      * @return array<string, mixed>
      *
-     * @throws GifProviderUnavailableException si GIPHY respondió con error o con un JSON inválido
+     * @throws GifProviderUnavailableException
      */
     private function successfulPayload(Response $response): array
     {
@@ -113,6 +103,7 @@ final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
 
     private function client(): PendingRequest
     {
+        // Cliente HTTP de GIPHY: timeout corto y un reintento a los 200 ms si el error es transitorio.
         return $this->http
             ->baseUrl($this->baseUrl)
             ->acceptJson()
@@ -126,13 +117,9 @@ final readonly class GiphyHttpGifRepository implements GifRepositoryInterface
             );
     }
 
-    /**
-     * Solo vale la pena reintentar si el error puede resolverse solo:
-     * sin conexión / timeout, o un error 5xx de GIPHY.
-     * Un 4xx (p. ej. API key inválida o GIF inexistente) fallaría igual.
-     */
     private function isTransient(Throwable $e): bool
     {
+        // Solo se reintentan errores de conexión y 5xx: un 4xx no se arregla reintentando.
         return $e instanceof ConnectionException
             || ($e instanceof RequestException && $e->response->serverError());
     }

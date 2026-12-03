@@ -8,11 +8,6 @@ use Illuminate\Support\Facades\Artisan;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 
-/**
- * Prepara Passport para los tests de integración:
- *  - claves RSA propias en un directorio temporal (no pisa las de storage/),
- *  - un Personal Access Client en la base de datos de test.
- */
 trait SetsUpPassport
 {
     protected function setUpPassport(): void

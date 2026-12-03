@@ -8,18 +8,10 @@ use Domain\Gif\Entity\Gif;
 use Domain\Gif\ValueObject\GifId;
 use InvalidArgumentException;
 
-/**
- * Traduce el JSON de GIPHY (GIF Object) a entidades de dominio.
- *
- * Es tolerante a campos faltantes: un dato opcional ausente queda en null,
- * y un ítem sin ID válido se descarta en lugar de romper toda la búsqueda.
- *
- * @see https://developers.giphy.com/docs/api/schema#gif-object
- */
 final class GiphyResponseMapper
 {
     /**
-     * @param  array<mixed>  $items  el array "data" de la respuesta de GIPHY
+     * @param  array<mixed>  $items
      * @return list<Gif>
      */
     public function mapList(array $items): array
@@ -42,13 +34,14 @@ final class GiphyResponseMapper
     }
 
     /**
-     * @param  array<string, mixed>  $item  un GIF Object de GIPHY
+     * @param  array<string, mixed>  $item
      */
     public function mapItem(array $item): ?Gif
     {
         try {
             $id = new GifId((string) ($item['id'] ?? ''));
         } catch (InvalidArgumentException) {
+            // Un ítem sin ID válido se descarta en lugar de romper toda la respuesta.
             return null;
         }
 
@@ -82,11 +75,9 @@ final class GiphyResponseMapper
         return is_string($value) && $value !== '' ? $value : null;
     }
 
-    /**
-     * GIPHY devuelve las dimensiones como texto (p. ej. "480").
-     */
     private function int(mixed $value): ?int
     {
+        // GIPHY envía las dimensiones como texto ("480").
         return is_numeric($value) ? (int) $value : null;
     }
 }

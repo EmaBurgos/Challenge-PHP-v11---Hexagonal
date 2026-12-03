@@ -5,18 +5,9 @@ namespace App\Http\Requests;
 use Domain\Shared\ValueObject\Pagination;
 use Illuminate\Foundation\Http\FormRequest;
 
-/**
- * Validación de GET /api/gifs (Buscar GIFs). Si falla, responde 422.
- *
- *  QUERY  : requerido | cadena
- *  LIMIT  : opcional  | numérico (1..50, máximo que admite GIPHY)
- *  OFFSET : opcional  | numérico (0..4999, máximo que admite GIPHY)
- */
 class SearchGifsRequest extends FormRequest
 {
-    /**
-     * GIPHY rechaza búsquedas de más de 50 caracteres (HTTP 414 "Query Too Long").
-     */
+    // Límites de GIPHY: más de 50 caracteres da 414, y después del offset 4999 no hay resultados.
     public const MAX_QUERY_LENGTH = 50;
 
     public function authorize(): bool

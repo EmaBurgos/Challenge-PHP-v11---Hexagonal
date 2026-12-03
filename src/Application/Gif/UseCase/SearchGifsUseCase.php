@@ -10,9 +10,6 @@ use Domain\Gif\Repository\GifRepositoryInterface;
 use Domain\Gif\ValueObject\GifSearchResult;
 use Domain\Shared\ValueObject\Pagination;
 
-/**
- * Caso de uso: buscar GIFs por una frase o término.
- */
 final readonly class SearchGifsUseCase
 {
     public function __construct(private GifRepositoryInterface $gifs) {}

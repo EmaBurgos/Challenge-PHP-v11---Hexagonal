@@ -6,9 +6,6 @@ namespace Domain\User\ValueObject;
 
 use InvalidArgumentException;
 
-/**
- * Value Object: identificador de un usuario (entero positivo).
- */
 final readonly class UserId
 {
     public function __construct(public int $value)

@@ -4,16 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Concerns;
 
-/**
- * Respuestas falsas de GIPHY con la misma forma que la API real
- * (recortadas a los campos que usa la aplicación).
- * Se usan junto con Http::fake() para que los tests nunca llamen a GIPHY.
- */
 trait FakesGiphy
 {
     /**
-     * Un "GIF Object" de GIPHY.
-     *
      * @return array<string, mixed>
      */
     protected function giphyGif(string $id, string $title = 'Funny Cat GIF'): array
@@ -40,8 +33,6 @@ trait FakesGiphy
     }
 
     /**
-     * Respuesta de GET /v1/gifs/{id} cuando el GIF existe.
-     *
      * @param  array<string, mixed>  $gif
      * @return array<string, mixed>
      */
@@ -54,8 +45,6 @@ trait FakesGiphy
     }
 
     /**
-     * Respuesta real de GIPHY cuando el GIF no existe (HTTP 404).
-     *
      * @return array<string, mixed>
      */
     protected function giphyNotFoundResponse(): array
@@ -67,8 +56,6 @@ trait FakesGiphy
     }
 
     /**
-     * Respuesta de GET /v1/gifs/search.
-     *
      * @param  list<array<string, mixed>>  $gifs
      * @return array<string, mixed>
      */

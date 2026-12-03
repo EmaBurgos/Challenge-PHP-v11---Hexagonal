@@ -1,0 +1,102 @@
+@startuml der
+title Challenge PHP Hexagonal - Diagrama Entidad-Relación (DER)
+
+skinparam linetype ortho
+hide circle
+
+entity "users" as users {
+    *id : BIGINT UNSIGNED <<PK>>
+    --
+    *name : VARCHAR(255)
+    *email : VARCHAR(255) <<UNIQUE>>
+    email_verified_at : TIMESTAMP
+    *password : VARCHAR(255)
+    remember_token : VARCHAR(100)
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "favorite_gifs" as favs {
+    *id : BIGINT UNSIGNED <<PK>>
+    --
+    *user_id : BIGINT UNSIGNED <<FK>>
+    *gif_id : VARCHAR(64)
+    *alias : VARCHAR(100)
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+    --
+    UNIQUE (user_id, gif_id)
+}
+
+entity "interaction_logs" as logs {
+    *id : BIGINT UNSIGNED <<PK>>
+    --
+    user_id : BIGINT UNSIGNED <<FK, NULL>>
+    *service : VARCHAR(100)
+    *method : VARCHAR(10)
+    *path : VARCHAR(255)
+    request_body : JSON
+    response_body : JSON
+    *http_status : SMALLINT UNSIGNED
+    *ip : VARCHAR(45)
+    *created_at : TIMESTAMP
+    --
+    INDEX (user_id), INDEX (service), INDEX (created_at)
+}
+
+entity "oauth_access_tokens" as tokens {
+    *id : VARCHAR(100) <<PK>>
+    --
+    user_id : BIGINT UNSIGNED
+    *client_id : BIGINT UNSIGNED
+    name : VARCHAR(255)
+    scopes : TEXT
+    *revoked : BOOLEAN
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+    expires_at : DATETIME
+}
+
+entity "oauth_clients" as clients {
+    *id : BIGINT UNSIGNED <<PK>>
+    --
+    user_id : BIGINT UNSIGNED
+    *name : VARCHAR(255)
+    secret : VARCHAR(100)
+    provider : VARCHAR(255)
+    *redirect : TEXT
+    *personal_access_client : BOOLEAN
+    *password_client : BOOLEAN
+    *revoked : BOOLEAN
+    created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+users ||--o{ favs : guarda
+users |o--o{ logs : realiza
+users |o--o{ tokens : tiene
+clients ||--o{ tokens : emite
+
+note right of favs
+  gif_id es el ID de GIPHY (alfanumérico):
+  referencia a un sistema externo, no es FK.
+  Si se borra el usuario, se borran sus favoritos.
+  El índice UNIQUE impide guardar dos veces
+  el mismo GIF (409), incluso con requests simultáneos.
+end note
+
+note right of logs
+  Un registro por cada request a /api/*.
+  user_id es NULL si no estaba autenticado;
+  si se borra el usuario, queda en NULL.
+  password y access_token se guardan como "***".
+end note
+
+note bottom of tokens
+  Tablas de Laravel Passport (OAuth2).
+  El token vence 30 minutos después de emitido.
+  Passport no crea FKs en la base: las relaciones
+  con users y oauth_clients son lógicas.
+end note
+
+@enduml

@@ -9,9 +9,6 @@ use Domain\Audit\Repository\InteractionLogRepositoryInterface;
 use Domain\User\ValueObject\UserId;
 use Infrastructure\Persistence\Eloquent\Models\InteractionLogModel;
 
-/**
- * Adapter: implementa el puerto de auditoría con Eloquent (MySQL).
- */
 final class EloquentInteractionLogRepository implements InteractionLogRepositoryInterface
 {
     public function save(InteractionLog $log): InteractionLog
