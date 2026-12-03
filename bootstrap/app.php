@@ -1,6 +1,7 @@
 <?php
 
 use Application\Auth\Exception\InvalidCredentialsException;
+use Domain\Gif\Exception\GifProviderUnavailableException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -29,5 +30,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (InvalidCredentialsException $e) => response()->json(
             ['message' => $e->getMessage()],
             Response::HTTP_UNAUTHORIZED,
+        ));
+
+        // GIPHY caído o con error: 502 Bad Gateway. El detalle técnico queda
+        // en el log (la excepción se sigue reportando); al cliente, un mensaje genérico.
+        $exceptions->render(fn (GifProviderUnavailableException $e) => response()->json(
+            ['message' => 'The GIF provider is currently unavailable. Please try again later.'],
+            Response::HTTP_BAD_GATEWAY,
         ));
     })->create();
